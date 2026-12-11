@@ -349,7 +349,7 @@ const story = {
       "chapter": 13,
       "place": "Paris",
       "title": "Eine Stimme aus Papier",
-      "art": 1,
+      "art": 11,
       "text": "Zwei Jahre lang hat Lucile Eingaben gesetzt. Jetzt kommt ein Text, der die Frage der Kundin ausdrücklich aufgreift. Eine Freundin deiner Mutter wartet auf die erste lesbare Abschrift. Am Abend ist die Presse frei, doch deine Freundin kann erst nach Marktschluss kommen. Ihr müsst einen Weg für den Text finden.",
       "note": "De Gouges veröffentlichte ihre Erklärung 1791. Über Frauenrechte wurde unter Revolutionären heftig gestritten.",
       "choices": [
@@ -444,7 +444,7 @@ const story = {
       "chapter": 12,
       "place": "Der Weg nach Versailles",
       "title": "Die Gehenden begleiten",
-      "art": 0,
+      "art": 12,
       "text": "Der Regen weicht deine Schuhe auf. Eine ältere Frau trägt ihre Frage nach Brot und Preisen sorgfältig zusammengefaltet.",
       "note": "Am 5. und 6. Oktober zogen vor allem Frauen nach Versailles. Die königliche Familie übersiedelte danach nach Paris.",
       "choices": [
