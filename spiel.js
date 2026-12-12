@@ -7,10 +7,10 @@ const autoKey = 'pytales:setzerin:3';
 const bookmarkKey = autoKey + ':lesezeichen';
 const chapterYears = ['1789', '1791', '1793', '1794'];
 const captions = [
-  'Stimmen auf dem Markt', 'An der hölzernen Druckerpresse', 'Im Versammlungssaal', 'Ein Anschlag an der Mauer',
-  'Die Hand am Setzkasten', 'Beim Lesen einer Druckfahne', 'Das Vorlesen am Fenster', 'Am Brotstand',
-  'Zwischen den Marktständen', 'In der Waschküche', 'Zwei Frauen zählen ihr Geld vor dem Brotkauf',
-  'Zwei Leserinnen vergleichen ihre Bögen', 'Am großen Kessel', 'Letzte Arbeiten in der Druckerei'
+  'Ein Gespräch auf dem Markt', 'Die Setzerin vor der Presse', 'Vor dem Versammlungssaal', 'Ein Anschlag an der Mauer',
+  'Setzkasten und Winkelhaken', 'Adèle liest Rose vor', 'Unter dem Vordach', 'Ninon ruft die Blätter aus',
+  'Drei Körbe vor der Bäckerei', 'In der Waschküche', 'Margot und Elise in der Brotschlange',
+  'Zwei Leserinnen vor einem Aushang', 'Suppe für das Viertel', 'Heft und Faden am Werkstattfenster'
 ];
 let timer;
 let returnFocus;
@@ -134,16 +134,109 @@ function showSources(id) {
 }
 
 function letterCard(letter) {
-  const page = el('aside', 'letter');
-  page.append(el('p', 'source-label', letter.from), el('p', '', letter.text), el('small', 'hand-note', 'Handschrift · Spieltext'));
+  const page = el('aside', letter.printed ? 'letter correction' : 'letter');
+  const credit = letter.printed ? 'Druck · Spieltext' : 'Handschrift · Spieltext';
+  page.append(el('p', 'source-label', letter.from), el('p', '', letter.text), el('small', 'hand-note', credit));
   return page;
+}
+
+function hoursBook() {
+  const back = el('article', 'hours');
+  back.append(el('p', 'sheet-kicker', 'Waschküche · November 1793'),
+    el('h3', '', 'Roses Stundenbuch'));
+  const witnesses = state.cuts.includes('margin');
+  const table = el('table');
+  const headings = table.createTHead().insertRow();
+  for (const text of ['Name', 'Dauer', ...(witnesses ? ['Zeugin'] : [])]) {
+    const th = el('th', '', text);
+    th.scope = 'col';
+    headings.append(th);
+  }
+  const body = table.createTBody();
+  const rows = [
+    ['Margot', '1 Stunde', 'Elise'],
+    ['Rose', '½ Stunde', 'Margot'],
+    ['Elise', state.lise === 'credit' ? '1 Stunde' : '', '']
+  ];
+  for (const [name, duration, witness] of rows) {
+    const row = body.insertRow();
+    const th = el('th', '', name);
+    th.scope = 'row';
+    row.append(th);
+    const time = row.insertCell();
+    if (duration) {
+      const stroke = el('span', duration === '½ Stunde' ? 'tally half' : 'tally');
+      stroke.setAttribute('aria-hidden', 'true');
+      time.append(stroke, duration);
+    } else {
+      time.setAttribute('aria-label', 'Noch keine Stunde eingetragen');
+    }
+    if (witnesses) row.insertCell().textContent = witness;
+  }
+  let note = 'Der Platz neben Elises Namen ist noch frei.';
+  if (state.lise === 'credit') note = 'Von ' + state.name + ' eingetragen. Die nächste Stunde vor dem Brotladen hat Rose übernommen.';
+  if (state.lise === 'record') note = 'Elise · »Ich stand für eine Kranke.« Am Freitag stand sie noch einmal an.';
+  back.append(table, el('p', 'margin-note', note), el('small', 'hand-note', 'Handschrift auf »' + state.headline + '« · Spieltext'));
+  return back;
+}
+
+function roseCopy(startOnBack = false) {
+  const wrap = el('div', 'rose-copy');
+  const front = renderSheet(state, 'first');
+  const back = hoursBook();
+  const toggle = button('', 'turn-page', () => show(!front.hidden));
+  function show(reverse) {
+    front.hidden = reverse;
+    back.hidden = !reverse;
+    toggle.textContent = reverse ? 'Blatt wenden · Zum Druck von 1789' : 'Blatt wenden · Zu Roses Einträgen';
+  }
+  const sides = el('div', 'leaf');
+  sides.setAttribute('aria-live', 'polite');
+  sides.append(front, back);
+  wrap.append(toggle, sides);
+  show(startOnBack);
+  return wrap;
 }
 
 function preservedSheet(scene) {
   const item = el('div', 'preserved');
-  item.append(renderSheet(state, scene.keep), letterCard(scene.letter));
+  const page = state.scene === 'ledgerEnd' ? roseCopy(true) : renderSheet(state, scene.keep);
+  item.append(page, letterCard(scene.letter));
   return item;
 }
+
+// Die Papierfassung zeigt Vorder- und Rückseite, auch wenn die Mappe zugeklappt ist.
+function printEdition() {
+  const pages = el('div', 'edition-print');
+  const current = scenes[state.scene]?.(state);
+  function page(content, art, label) {
+    const section = el('section');
+    const head = el('header');
+    head.append(illustration(art, ''), el('h2', '', 'Die Setzerin von Paris'), el('span', '', label));
+    section.append(head, content);
+    pages.append(section);
+    return section;
+  }
+  const first = page(renderSheet(state, 'first'), 10, 'Das Blatt aus der Brotschlange');
+  if (current?.letter?.printed) first.append(letterCard(current.letter));
+  if (state.lise || state.scene === 'reader') {
+    const back = page(hoursBook(), 9, 'Rückseite von Roses Exemplar');
+    if (state.scene === 'ledgerEnd') back.append(letterCard(current.letter));
+  }
+  if (state.secondPrinted) {
+    const second = page(renderSheet(state, 'second'), 11, 'Das Rechteblatt');
+    if (current?.keep === 'second') second.append(letterCard(current.letter));
+    for (const doc of documents) second.append(el('p', 'citation', doc.citation));
+  }
+  return pages;
+}
+
+window.addEventListener('beforeprint', () => {
+  if (state.firstPrinted && dialog.open && dialogBody.querySelector('.archive-stack') && !document.querySelector('.edition-print')) {
+    document.body.append(printEdition());
+  }
+});
+window.addEventListener('afterprint', () => document.querySelector('.edition-print')?.remove());
 
 function archive() {
   const list = el('div', 'archive-stack');
@@ -155,14 +248,25 @@ function archive() {
     }
     const items = [];
     if (state.secondPrinted) items.push(['Dein Rechteblatt · 1791', 'second']);
-    if (state.firstPrinted) items.push([state.headline + ' · 1789', 'first']);
+    const rose = state.scene === 'reader' || Boolean(state.lise);
+    if (state.firstPrinted) items.push([state.headline + ' · 1789' + (rose ? ' · Roses Exemplar' : ''), 'first']);
     items.push(['Der erste Entwurf · 1789', 'proof']);
     items.forEach(([label, kind], index) => {
       const fold = el('details');
       fold.open = !current?.keep && index === 0;
-      fold.append(el('summary', '', label), renderSheet(state, kind));
+      fold.append(el('summary', '', label), rose && kind === 'first' ? roseCopy() : renderSheet(state, kind));
       list.append(fold);
     });
+    const letters = [...journey().map(step => step.at), state]
+      .map(s => scenes[s.scene]?.(s))
+      .filter(scene => scene?.letter && !scene.keep);
+    if (letters.length) {
+      list.append(button('Briefe nachlesen', 'quiet', () => {
+        openPanel('Briefe an ' + state.name, ...letters.map(scene => letterCard(scene.letter)),
+          button('Zurück zur Druckmappe', 'quiet', archive));
+      }));
+    }
+    if (state.firstPrinted) list.append(button('Blätter ausdrucken', 'quiet', () => window.print()));
   }
   openPanel('Deine Druckmappe', list);
 }
@@ -183,6 +287,58 @@ function locationOf(s) {
   const scene = scenes[s.scene]?.(s);
   if (scene) return scene.year + ' · ' + scene.title;
   return s.scene === 'compose' ? '1789 · Am Setzkasten' : '1791 · Zwei Artikel auf dem Setztisch';
+}
+
+// Der Weg ergibt sich aus den schon gespeicherten Wahlen, auch bei älteren Spielständen.
+function journey() {
+  const steps = [];
+  let at = {...fresh(), name: state.name};
+  while (at.scene !== state.scene) {
+    if (at.scene === 'compose') {
+      const {headline, cuts, signed} = state;
+      at = {...at, headline, cuts, signed};
+      steps.push({at, art: 4, label: '»' + headline + '«' + (signed ? ' · Gesetzt von ' + at.name : ' · Ohne Namenszug')});
+      at = {...at, scene: 'distribution', firstPrinted: true};
+    } else if (at.scene === 'compare') {
+      const {reading, marks} = state;
+      at = {...at, reading, marks};
+      steps.push({at, art: 11, label: reading === 'word' ? 'Wer steht im Satz?' : 'Wer macht das Gesetz?'});
+      at = {...at, scene: 'afterCompare', secondPrinted: true};
+    } else {
+      const scene = scenes[at.scene](at);
+      const chosen = scene.choices.find(choice =>
+        Object.entries(choice.set || {}).every(([key, value]) => state[key] === value)
+      ) || scene.choices[0];
+      if (!chosen) break;
+      if (scene.choices.length > 1 || scene.letter) {
+        steps.push({at, art: at.scene === 'reader' ? 9 : scene.art, label: chosen.label});
+      }
+      at = {...at, ...chosen.set, scene: chosen.target};
+    }
+  }
+  return steps;
+}
+
+function showJourney() {
+  const list = el('div', 'journey');
+  for (const {at, art, label} of journey().reverse()) {
+    const item = button('', 'journey-step', () => {
+      const resume = button('Ab hier neu spielen', 'primary', () => {
+        state = at;
+        closePanel();
+        go(at.scene);
+      });
+      openPanel('Zurück zu dieser Stelle?', el('h3', '', locationOf(at)),
+        el('p', '', 'Du kannst hier neu entscheiden. Die späteren Entscheidungen im automatischen Spielstand entfallen.'),
+        resume, button('Zurück zum Spielweg', 'quiet', showJourney));
+    });
+    const text = el('span');
+    text.append(el('strong', '', locationOf(at)), el('span', '', label));
+    item.append(illustration(art, ''), text);
+    list.append(item);
+  }
+  openPanel('Dein Spielweg', el('p', 'current-place', 'Jetzt geöffnet · ' + locationOf(state)),
+    el('p', '', 'Wähle eine frühere Stelle, um von dort aus einen anderen Weg zu spielen.'), list);
 }
 
 function saveMenu(message) {
@@ -212,15 +368,27 @@ function saveMenu(message) {
 function folio(year) {
   const row = el('div', 'folio');
   const index = chapterYears.indexOf(year);
-  row.append(el('span', '', 'Paris · ' + year), el('span', '', 'Kapitel ' + (index + 1) + ' von 4'));
+  const chapter = 'Kapitel ' + (index + 1) + ' von 4';
+  row.append(el('span', '', 'Paris · ' + year));
+  if (state.scene === 'queue' || document.body.dataset.mode === 'press') {
+    row.append(el('span', '', chapter));
+  } else {
+    row.append(button(chapter + ' · Spielweg', 'waypoint', showJourney));
+  }
   return row;
+}
+
+function illustration(index, alt = captions[index]) {
+  const img = el('img');
+  img.src = 'bilder/szene-' + index + '.webp';
+  img.width = img.height = 619;
+  img.alt = alt;
+  return img;
 }
 
 function picture(index) {
   const figure = el('figure', 'scene-art');
-  const img = el('img');
-  img.src = 'bilder/szene-' + index + '.webp';
-  img.alt = captions[index];
+  const img = illustration(index);
   const caption = el('figcaption');
   caption.append(el('strong', '', captions[index]), el('span', '', 'Spielillustration'));
   figure.append(img, caption);
@@ -266,15 +434,28 @@ function renderStory(scene) {
   }
   if (scene.ending) {
     choices.append(button('Die Druckmappe aufschlagen', 'primary', archive),
-      button('Einen anderen Weg spielen', 'choice', confirmRestart));
+      button('Eine frühere Entscheidung ändern', 'choice', showJourney),
+      button('Von vorn beginnen', 'quiet', confirmRestart));
   }
   controls.append(choices);
+  const record = scholarship.find(source => source.scenes?.includes(state.scene));
+  if (record) {
+    const showRecord = () => openPanel('Zur Geschichte', sourceCard(record, false),
+      button('Alle Quellen', 'quiet', () => showSources()));
+    controls.append(button(record.question, 'source-question', showRecord));
+  }
+  if (state.scene === 'parcel') {
+    controls.append(button('Roses Eintrag nachlesen', 'source-question', () =>
+      openPanel('Das Stundenblatt', roseCopy(true))));
+  }
   article.append(controls);
   spread.append(article);
   if (scene.keep || scene.sheet) {
     const side = el('aside', 'exhibit');
     side.append(el('h2', 'proof-heading', scene.keep ? 'Dein aufgehobenes Blatt' : 'Dein Druckblatt'));
-    side.append(scene.keep ? preservedSheet(scene) : renderSheet(state, scene.sheet));
+    if (scene.keep) side.append(preservedSheet(scene));
+    else if (state.scene === 'reader') side.append(roseCopy());
+    else side.append(renderSheet(state, scene.sheet));
     spread.append(side);
   } else spread.append(picture(scene.art));
   main.append(folio(scene.year), spread);
@@ -322,7 +503,7 @@ function render(focus = false) {
   if (workshop) {
     const year = key === 'compose' ? '1789' : '1791';
     document.body.dataset.mode = 'workshop';
-    const bench = renderBench(state, {el, update, go, print: printPaper, source: showSources});
+    const bench = renderBench(state, {update, print: printPaper, source: showSources});
     main.append(folio(year), bench);
   } else {
     const scene = scenes[key](state);
@@ -337,6 +518,8 @@ document.querySelector('#sources').addEventListener('click', () => showSources()
 document.querySelector('#save').addEventListener('click', () => saveMenu());
 document.querySelector('#close').addEventListener('click', closePanel);
 dialog.addEventListener('close', () => {
-  if (!dialog.open && returnFocus?.isConnected) returnFocus.focus({preventScroll: true});
+  if (dialog.open) return;
+  dialogBody.replaceChildren();
+  if (returnFocus?.isConnected) returnFocus.focus({preventScroll: true});
 });
 render();

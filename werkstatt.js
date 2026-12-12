@@ -19,12 +19,16 @@ const werkstatt = (() => {
 
   const stellen = {
     '1789': {
-      word: [/tous les citoyens/i, 'Der Satz nennt die Bürger. Am Wort allein ist noch nicht abzulesen, wer tatsächlich wählen darf.'],
-      power: [/ont le droit/i, '„Haben das Recht“ steht in einer von der Nationalversammlung beschlossenen Erklärung. Die Bedingungen für das Wahlrecht muss man an anderer Stelle nachlesen.']
+      word: {fr: 'Tous les citoyens', de: 'Alle Bürger',
+        note: '„Alle Bürger“ klingt, als wäre Rose mitgemeint. Wer tatsächlich wählen darf, steht in diesem Satz nicht.'},
+      power: {fr: 'ont le droit', de: 'haben das Recht',
+        note: '„Haben das Recht“ steht in einer von der Nationalversammlung beschlossenen Erklärung. Was macht Olympe de Gouges zwei Jahre später aus diesen drei Wörtern?'}
     },
     '1791': {
-      word: [/toutes les citoyennes et citoyens/i, 'Hier stehen die Bürgerinnen ausdrücklich vor den Bürgern. De Gouges greift den älteren Artikel bis in den Satzbau hinein auf.'],
-      power: [/doivent/i, '„Sollen“ steht hier in der veröffentlichten Forderung von Olympe de Gouges. Ob die Angesprochenen dieses Recht ausüben können, steht auf einem anderen Blatt.']
+      word: {fr: 'toutes les Citoyennes et Citoyens', de: 'Alle Bürgerinnen und Bürger',
+        note: 'De Gouges nennt die Bürgerinnen ausdrücklich vor den Bürgern. Lies Rose die beiden Stellen vor. Wo hört sie das Wort „Bürgerinnen“?'},
+      power: {fr: 'doivent', de: 'sollen',
+        note: '„Sollen“ drückt hier die Forderung von Olympe de Gouges aus. Hat Rose dadurch schon eine Stimme bei der Wahl?'}
     }
   };
 
@@ -49,12 +53,10 @@ const werkstatt = (() => {
     return f;
   }
 
-  function headline(value) {
-    return String(value || '').toLocaleUpperCase('de').replace(/[^A-ZÄÖÜ ]/g, '').slice(0, 10);
-  }
+  const capacity = 10;
 
-  function excerpt(doc, mode) {
-    return doc.fr.match(stellen[doc.id][mode][0])?.[0] || doc.fr;
+  function headline(value) {
+    return String(value || '').toLocaleUpperCase('de').replace(/[^A-ZÄÖÜ ]/g, '').slice(0, capacity);
   }
 
   function sheet(s, kind) {
@@ -71,9 +73,11 @@ const werkstatt = (() => {
       if (glossen[s.reading]) {
         documents.forEach(doc => {
           const item = node('section', 'sheet-line');
-          const words = node('q', 'sheet-original', excerpt(doc, s.reading));
+          const passage = stellen[doc.id][s.reading];
+          const words = node('q', 'sheet-original', passage.fr);
           words.lang = 'fr';
-          item.append(node('small', 'sheet-credit', doc.id + ' · Historisches Original, Art. VI'), words);
+          item.append(node('small', 'sheet-credit', doc.id + ' · Historisches Original, Art. VI'), words,
+            node('small', 'sheet-credit', 'Eigene deutsche Übersetzung'), node('q', '', passage.de));
           body.append(item);
         });
         body.append(node('small', 'sheet-credit', 'Randglosse der Werkstatt · Spieltext'), node('p', 'sheet-reading', glossen[s.reading].text));
@@ -95,48 +99,104 @@ const werkstatt = (() => {
     return paper;
   }
 
+  // Ein Tabstopp pro Gruppe. Die tatsächliche Zeilenlänge hängt von der Bildschirmbreite ab.
+  function arrowNavigation(group, label) {
+    group.setAttribute('role', 'toolbar');
+    group.setAttribute('aria-label', label);
+    group.addEventListener('focusin', event => {
+      for (const key of group.querySelectorAll('button')) key.tabIndex = key === event.target ? 0 : -1;
+    });
+    group.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const keys = Array.from(group.querySelectorAll('button'));
+      const index = keys.indexOf(event.target);
+      if (index < 0) return;
+      const columns = keys.findIndex(key => key.offsetTop !== keys[0].offsetTop);
+      const rowSize = columns < 0 ? keys.length : columns;
+      const targets = {
+        ArrowLeft: index - 1, ArrowRight: index + 1,
+        ArrowUp: index - rowSize, ArrowDown: index + rowSize,
+        Home: 0, End: keys.length - 1
+      };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      keys[targets[event.key]]?.focus();
+    });
+  }
+
   function typeTools(s, change) {
-    const group = field('Die Überschrift setzen', 'Zehn Lettern passen in den Winkelhaken. Tippe auf die Fächer oder schreibe direkt ins Feld. Auch ein Leerraum braucht Platz.');
+    const group = field('Die Überschrift setzen', 'Tippe die Fächer an oder schreibe ins Feld. Mit den Pfeiltasten wechselst du das Fach. Zum Tauschen nimm eine gesetzte Letter heraus und wähle eine neue.');
     const label = node('label', 'type-label', 'Überschrift');
     label.htmlFor = 'headline';
     const input = node('input', 'headline-input');
     input.id = 'headline';
     input.type = 'text';
-    input.maxLength = 10;
+    input.maxLength = capacity;
     input.placeholder = 'z. B. ZEIT';
     input.spellcheck = false;
     input.autocomplete = 'off';
     const stick = node('div', 'stick');
-    stick.setAttribute('aria-hidden', 'true');
+    arrowNavigation(stick, 'Gesetzte Lettern im Winkelhaken');
     const amount = node('span', 'stick-count');
+    amount.setAttribute('role', 'status');
     const rack = node('div', 'typecase');
-    rack.setAttribute('role', 'group');
-    rack.setAttribute('aria-label', 'Fächer im Setzkasten');
+    arrowNavigation(rack, 'Fächer im Setzkasten');
 
-    function sync(value) {
+    function sync(value, cursor) {
       input.value = value;
+      input.setSelectionRange(cursor, cursor);
       stick.replaceChildren();
-      for (let j = 0; j < 10; j++) stick.append(node('span', j < value.length ? 'sort filled' : 'sort', value[j] || ''));
-      amount.textContent = value.length + ' / 10 Lettern';
+      for (let i = 0; i < value.length; i++) {
+        const space = value[i] === ' ';
+        const tile = control(space ? '·' : value[i], 'sort filled', () => removeAt(i));
+        const name = space ? 'Leerraum' : 'Letter ' + value[i];
+        tile.setAttribute('aria-label', name + ' an Stelle ' + (i + 1) + ' herausnehmen');
+        tile.tabIndex = i === 0 ? 0 : -1;
+        stick.append(tile);
+      }
+      while (stick.childElementCount < capacity) stick.append(node('span', 'sort'));
+      const count = value.length + ' / ' + capacity;
+      amount.textContent = count + (value.length === capacity ? ' · Der Winkelhaken ist voll.' : ' · Auch ein Leerraum zählt.');
     }
 
-    function set(value) {
+    function set(value, cursor) {
       const clean = headline(value);
-      const cursor = input.selectionStart;
-      sync(clean);
-      if (document.activeElement === input && cursor !== null) input.setSelectionRange(cursor, cursor);
+      sync(clean, cursor);
       change({headline: clean});
     }
 
-    input.addEventListener('input', () => set(input.value));
+    function removeAt(index) {
+      const value = input.value;
+      set(value.slice(0, index) + value.slice(index + 1), index);
+      const remaining = stick.querySelectorAll('button');
+      const next = remaining[index] || remaining[remaining.length - 1] || input;
+      next.focus({preventScroll: true});
+    }
+
+    function insert(letter) {
+      const {value, selectionStart, selectionEnd} = input;
+      if (value.length === capacity && selectionStart === selectionEnd) return;
+      set(value.slice(0, selectionStart) + letter + value.slice(selectionEnd), selectionStart + 1);
+    }
+
+    input.addEventListener('input', () => {
+      const prefix = input.value.slice(0, input.selectionStart);
+      set(input.value, headline(prefix).length);
+    });
     for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ') {
-      const key = control(letter, 'type-key', () => set(input.value + letter));
+      const key = control(letter, 'type-key', () => insert(letter));
       key.setAttribute('aria-label', 'Letter ' + letter + ' setzen');
+      key.tabIndex = rack.childElementCount ? -1 : 0;
       rack.append(key);
     }
     const actions = node('div', 'type-actions');
-    actions.append(control('Leerraum', 'quiet', () => set(input.value + ' ')), control('Letzte Letter herausnehmen', 'quiet', () => set(input.value.slice(0, -1))));
-    sync(headline(s.headline));
+    actions.append(control('Leerraum', 'quiet', () => insert(' ')),
+      control('Letzte Letter herausnehmen', 'quiet', () => {
+        const shorter = input.value.slice(0, -1);
+        set(shorter, shorter.length);
+      }));
+    const initial = headline(s.headline);
+    sync(initial, initial.length);
     group.append(label, input, stick, amount, rack, actions);
     return group;
   }
@@ -185,35 +245,36 @@ const werkstatt = (() => {
     return group;
   }
 
+  function highlight(element, source, words, tag) {
+    const start = words ? source.indexOf(words) : -1;
+    if (start < 0) element.textContent = source;
+    else element.replaceChildren(source.slice(0, start), node(tag, '', words), source.slice(start + words.length));
+  }
+
   function sourceTools(s, api, change) {
-    const group = field('Wörter im Original untersuchen', 'Welche Wörter bezeichnen Personen? Welche beschreiben, was ihnen zusteht? Markiere in beiden Artikeln eine Stelle. Du kannst jede Markierung wechseln.');
+    const group = field('Wörter im Original untersuchen', 'Wer ist mit „Bürger“ gemeint? Wähle in beiden Artikeln eine Stelle aus. Die passenden Wörter leuchten auch in der Übersetzung auf.');
     const pair = node('div', 'source-pair');
     documents.forEach(doc => {
       const card = node('section', 'source-card');
       card.dataset.document = doc.id;
       const original = node('blockquote', 'source-quote');
       original.lang = 'fr';
+      const translation = node('p', 'source-translation');
       const note = node('p', 'source-note');
       note.setAttribute('aria-live', 'polite');
       const keys = {};
 
       function show(mode) {
-        original.replaceChildren();
-        if (mode && stellen[doc.id][mode]) {
-          const words = excerpt(doc, mode);
-          const at = doc.fr.indexOf(words);
-          original.append(doc.fr.slice(0, at), node('mark', '', words), doc.fr.slice(at + words.length));
-          note.textContent = stellen[doc.id][mode][1];
-        } else {
-          original.textContent = doc.fr;
-          note.textContent = '';
-        }
+        const passage = stellen[doc.id][mode];
+        highlight(original, doc.fr, passage?.fr, 'mark');
+        highlight(translation, doc.de, passage?.de, 'strong');
+        note.textContent = passage?.note || '';
         Object.entries(keys).forEach(([key, btn]) => btn.setAttribute('aria-pressed', String(mode === key)));
       }
 
       const controls = node('div', 'mark-tools');
       for (const mode of ['word', 'power']) {
-        const words = excerpt(doc, mode);
+        const words = stellen[doc.id][mode].fr;
         const key = control(words, 'mark-word', () => {
           change({marks: {...s.marks, [doc.id]: mode}});
           show(mode);
@@ -226,7 +287,7 @@ const werkstatt = (() => {
       show(s.marks?.[doc.id]);
       card.append(node('h3', '', doc.title), node('p', 'source-date', doc.id + ' · Art. VI'),
         node('small', 'source-label', 'Historischer Originalwortlaut · Französisch'), original,
-        node('small', 'source-label', 'Eigene deutsche Übersetzung'), node('p', 'source-translation', doc.de),
+        node('small', 'source-label', 'Eigene deutsche Übersetzung'), translation,
         node('small', 'source-label', 'Stelle markieren'), controls, note, control('Ausgabe und Fundstelle', 'quiet', () => api.source(doc.id)));
       pair.append(card);
     });
@@ -250,6 +311,12 @@ const werkstatt = (() => {
     return group;
   }
 
+  function jumpTo(section) {
+    section.tabIndex = -1;
+    section.focus({preventScroll: true});
+    section.scrollIntoView({block: 'start'});
+  }
+
   function bench(s, api) {
     const second = s.scene === 'compare';
     const kind = second ? 'second' : 'first';
@@ -257,7 +324,9 @@ const werkstatt = (() => {
     const grid = node('div', 'bench-grid');
     const tools = node('div', 'bench-tools');
     const preview = node('aside', 'proof');
-    const title = node('h3', 'proof-heading', 'Dein Probeabzug');
+    const title = node('h2', 'proof-heading', 'Dein Probeabzug');
+    title.id = 'proof-heading';
+    preview.setAttribute('aria-labelledby', title.id);
     const submit = control(second ? 'Zweites Blatt drucken' : 'Erstes Blatt drucken', 'primary', () => {
       if (!submit.disabled) api.print(second ? 'afterCompare' : 'distribution', {});
     });
@@ -266,7 +335,21 @@ const werkstatt = (() => {
     guidance.setAttribute('role', 'status');
     const local = {...s};
     const previewPage = node('div', 'proof-page');
-    preview.append(title, previewPage, guidance, submit);
+    let returnTarget;
+    const back = control('Zurück zum Setztisch', 'quiet proof-return', () => jumpTo(returnTarget));
+    preview.append(title, previewPage, guidance, submit, back);
+
+    function addStep(step, destination) {
+      if (!returnTarget) returnTarget = step;
+      const jump = control('Probeabzug ansehen', 'quiet proof-jump', () => {
+        returnTarget = step;
+        back.textContent = 'Zurück ' + destination;
+        jumpTo(title);
+      });
+      jump.setAttribute('aria-controls', title.id);
+      step.append(jump);
+      tools.append(step);
+    }
 
     function refresh() {
       previewPage.replaceChildren(sheet(local, kind));
@@ -291,8 +374,14 @@ const werkstatt = (() => {
     heading.append(node('p', 'kicker', 'Druckwerkstatt · ' + (second ? 'Das Wort Bürger' : 'Die verlorene Stunde')),
       node('h1', '', second ? 'Zwei Artikel auf dem Setztisch' : 'Am Setzkasten'));
     panel.append(heading);
-    if (second) tools.append(sourceTools(local, api, change), readingTools(local, change));
-    else tools.append(typeTools(local, change), evidenceTools(local, change), signatureTools(local, change));
+    if (second) {
+      addStep(sourceTools(local, api, change), 'zu den Artikeln');
+      addStep(readingTools(local, change), 'zur Randglosse');
+    } else {
+      addStep(typeTools(local, change), 'zur Überschrift');
+      addStep(evidenceTools(local, change), 'zu den Belegen');
+      tools.append(signatureTools(local, change));
+    }
     grid.append(tools, preview);
     panel.append(grid);
     refresh();

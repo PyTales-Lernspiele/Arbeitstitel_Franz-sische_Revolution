@@ -28,6 +28,8 @@ const documents = [
 const scholarship = [
   {
     title: 'Eine Pariser Werkstatt unter dem Namen ihrer Inhaberin',
+    scenes: ['evening'],
+    question: 'Konnten Frauen eine Druckerei führen?',
     citation: 'Réflexions d’un citoyen sur la nomination à faire des 60 officiers formant le conseil de ville, [Paris, 1790], S. 3, Druckvermerk. Newberry Library, French Revolution Collection, Case FRC 7511.',
     context: 'Der Druckvermerk nennt die Werkstatt der Witwe Delaguette. Unter ihrem Namen erschien eine Schrift über die Besetzung des Stadtrats. Wer dabei einzelne Zeilen setzte, lässt der Druck offen. Die Ausbildung und Handgriffe der jungen Setzerin im Spiel sind erzählerisch rekonstruiert.',
     url: 'https://archive.org/details/rflexionsduncito00unse_3',
@@ -44,6 +46,8 @@ const scholarship = [
   },
   {
     title: 'Brot und Abschriften für die Wartenden',
+    scenes: ['streetInquiry', 'petitionTable'],
+    question: 'Wie kamen Frauen mit ihrer Brotforderung zu Gehör?',
     citation: 'Nationalversammlung, Sitzung vom 5. Oktober 1789, Archives parlementaires, 1. Serie, Bd. IX, S. 346 und 348.',
     context: 'Maillard trägt die Forderung nach Brot vor. Später verlangen Frauen eine rasche Beratung über Getreide. Das Protokoll vermerkt Abschriften der Beschlüsse für anwesende Bürgerinnen und Bürger. Margots Satz in der Schlange, die Lohnrechnung und der Platztausch sind Spieltexte.',
     url: 'https://stacks.stanford.edu/image/iiif/gc161fd9389%2Fgc161fd9389_0350/full/1600,/0/default.jpg',
@@ -52,6 +56,8 @@ const scholarship = [
   },
   {
     title: 'Wer galt als politisch „aktiv“?',
+    scenes: ['afterCompare'],
+    question: 'Wem wollte Sieyès politische Mitsprache zugestehen?',
     citation: 'Emmanuel-Joseph Sieyès, Préliminaire de la Constitution, dem Verfassungsausschuss am 20. und 21. Juli 1789 vorgetragen, Paris, Baudouin, 1789. Newberry Library, Case FRC 25331. Auch in den Archives parlementaires, Bd. VIII, S. 259.',
     context: 'Sieyès unterscheidet in seinem Vorschlag den Schutz, den alle Einwohner genießen sollen, von der aktiven Teilnahme am Zustandekommen der öffentlichen Gewalt. Frauen schließt er ausdrücklich von dieser Teilnahme aus. Sein Vorschlag zeigt, worüber noch vor der Erklärung gestritten wurde.',
     url: 'https://archive.org/details/preliminairedela00siey',
@@ -60,6 +66,8 @@ const scholarship = [
   },
   {
     title: 'Eine Frauendeputation verlangt die Aufhebung der Frauenvereine',
+    scenes: ['petitionReturn'],
+    question: 'Was verlangten die Frauen vor dem Konvent?',
     citation: 'Nationalkonvent, Sitzung vom 29. Oktober 1793 (8. Brumaire II), Archives parlementaires, 1. Serie, Bd. LXXVIII, S. 20–21. Die Edition gibt die Eingabe mit Hinweis auf zwölf Unterschriften wieder.',
     context: 'Im Streit um die rote Mütze spricht eine Deputierte vor dem Konvent und verlangt die Aufhebung der Frauengesellschaften. Frauen traten als politische Sprecherinnen auf und vertraten dabei gegensätzliche Interessen.',
     url: 'https://stacks.stanford.edu/image/iiif/sd686kk4303%2Fsd686kk4303_00_0026/full/1600,/0/default.jpg',
@@ -68,6 +76,8 @@ const scholarship = [
   },
   {
     title: 'Das Verbot der Frauenclubs',
+    scenes: ['streetReturn'],
+    question: 'Was verbot der Konvent am 30. Oktober 1793?',
     citation: 'Nationalkonvent, Dekret vom 30. Oktober 1793 (9. Brumaire II), Art. 1–2. Archives parlementaires, 1. Serie, Bd. LXXVIII, S. 48–49.',
     context: 'Artikel 1 verbietet Clubs und Volksgesellschaften von Frauen unter jeder Bezeichnung. Artikel 2 schreibt öffentliche Sitzungen der Volksgesellschaften und der freien Gesellschaften der Künste vor. Das Dekret entzieht organisierten Frauengruppen einen Versammlungsort. Über eine Unterhaltung am Werkstatttisch sagt es nichts.',
     url: 'https://stacks.stanford.edu/image/iiif/sd686kk4303%2Fsd686kk4303_00_0055/full/1600,/0/default.jpg',
@@ -84,6 +94,8 @@ const scholarship = [
   },
   {
     title: 'Politisch handeln ohne Stimmrecht',
+    scenes: ['streetReading', 'petitionMeeting'],
+    question: 'Wie mischten sich Frauen in die Politik ein?',
     citation: 'Joan B. Landes, „The History of Feminism: Marie-Jean-Antoine-Nicolas de Caritat, Marquis de Condorcet“, Stanford Encyclopedia of Philosophy, Ausgabe Frühjahr 2022, Abschnitte 4.2 und 4.3.',
     context: 'Landes beschreibt Frauen als Mitglieder politischer Gesellschaften, auf den Tribünen und auf der Straße. Zuhören, eine Eingabe organisieren und das Wort ergreifen waren unterschiedliche Formen der Beteiligung. Das Stimmrecht bei Wahlen zur Volksvertretung blieb ihnen versagt.',
     url: 'https://plato.stanford.edu/archives/spr2022/entries/histfem-condorcet/#AppConSta'
